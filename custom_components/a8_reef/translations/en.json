@@ -1,0 +1,292 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Add an A8 reef light",
+        "description": "Home Assistant talks to the light directly on your network. Adding it only reads its settings.",
+        "data": {
+          "host": "IP address of the light",
+          "name": "Name"
+        }
+      },
+      "reconfigure": {
+        "title": "Address of {name}",
+        "description": "Home Assistant will talk to the light directly at this address. Names, entities and backups stay the same.",
+        "data": {
+          "host": "IP address of the light"
+        }
+      }
+    },
+    "error": {
+      "bad_host": "Enter a local address such as 192.168.1.50.",
+      "no_answer": "No light answered at this address. Check that it is on and connected to your Wi-Fi.",
+      "not_understood": "Something answered, but not in a format this version knows.",
+      "other_light": "A different light answers at this address. Nothing was changed."
+    },
+    "abort": {
+      "already_configured": "This light is already added.",
+      "reconfigure_successful": "Saved. The light is now reached at this address."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Light settings",
+        "description": "Correcting a wrong time zone restarts the light.",
+        "data": {
+          "spare": "This is a spare. Leave it out when I control all lights together",
+          "keep_correct": "Correct the clock, and put the schedule back if the light resets",
+          "live_enabled": "Allow manual levels and effects",
+          "live_end": "How to return to the schedule"
+        }
+      }
+    }
+  },
+  "selector": {
+    "live_end": {
+      "options": {
+        "wait": "The light returns by itself",
+        "resave": "Save the same schedule again",
+        "restart": "Restart the light"
+      }
+    }
+  },
+  "entity": {
+    "select": {
+      "mode": {
+        "state": {
+          "schedule": "Schedule",
+          "manual": "Manual",
+          "preview": "Preview day",
+          "moonlight": "Moonlight",
+          "clouds": "Clouds",
+          "thunder": "Thunder",
+          "feeding": "Feeding",
+          "night_feeding": "Night feeding",
+          "day": "Day",
+          "night": "Night",
+          "off_today": "Off today"
+        }
+      }
+    }
+  },
+  "services": {
+    "set_moon_sync": {
+      "name": "Set moon sync",
+      "description": "Let the night blue follow the real moon. Only hours with nothing but dim blue change.",
+      "fields": {
+        "light_id": {
+          "name": "Lights",
+          "description": "Light IDs. Leave empty for all lights except spares."
+        },
+        "enabled": {
+          "name": "On",
+          "description": "Off brings back the night level of your own schedule."
+        },
+        "max_percent": {
+          "name": "At full moon",
+          "description": "The night blue at full moon. At new moon it is your own level."
+        }
+      }
+    },
+    "refresh": {
+      "name": "Refresh",
+      "description": "Read the settings from the light.",
+      "fields": {
+        "light_id": {
+          "name": "Lights",
+          "description": "Light IDs. Leave empty for all lights except spares.",
+          "example": "[\"12345678\"]"
+        }
+      }
+    },
+    "resume_schedule": {
+      "name": "Resume schedule",
+      "description": "End manual levels or an effect.",
+      "fields": {
+        "light_id": {
+          "name": "Lights",
+          "description": "Light IDs. Leave empty for all lights except spares.",
+          "example": "[\"12345678\"]"
+        }
+      }
+    },
+    "set_schedule": {
+      "name": "Set schedule",
+      "description": "Store a schedule on the light.",
+      "fields": {
+        "light_id": {
+          "name": "Lights",
+          "description": "Light IDs. Leave empty for all lights except spares.",
+          "example": "[\"12345678\"]"
+        },
+        "schedule": {
+          "name": "Schedule",
+          "description": "8 channels of 24 hourly values from 0 to 100."
+        }
+      }
+    },
+    "set_master": {
+      "name": "Set master intensity",
+      "description": "Scale the stored schedule.",
+      "fields": {
+        "light_id": {
+          "name": "Lights",
+          "description": "Light IDs. Leave empty for all lights except spares.",
+          "example": "[\"12345678\"]"
+        },
+        "percent": {
+          "name": "Percent",
+          "description": "5 to 100."
+        }
+      }
+    },
+    "set_levels": {
+      "name": "Set levels",
+      "description": "Hold levels for a while.",
+      "fields": {
+        "light_id": {
+          "name": "Lights",
+          "description": "Light IDs. Leave empty for all lights except spares.",
+          "example": "[\"12345678\"]"
+        },
+        "levels": {
+          "name": "Levels",
+          "description": "Channel to percent."
+        },
+        "minutes": {
+          "name": "Minutes",
+          "description": "How long. Default 240."
+        }
+      }
+    },
+    "run_preset": {
+      "name": "Run preset",
+      "description": "Run a temporary effect.",
+      "fields": {
+        "light_id": {
+          "name": "Lights",
+          "description": "Light IDs. Leave empty for all lights except spares.",
+          "example": "[\"12345678\"]"
+        },
+        "preset": {
+          "name": "Preset",
+          "description": "Which effect."
+        },
+        "minutes": {
+          "name": "Minutes",
+          "description": "How long."
+        }
+      }
+    },
+    "start_acclimation": {
+      "name": "Start acclimation",
+      "description": "Start dim and rise to the full schedule.",
+      "fields": {
+        "light_id": {
+          "name": "Lights",
+          "description": "Light IDs. Leave empty for all lights except spares.",
+          "example": "[\"12345678\"]"
+        },
+        "start_percent": {
+          "name": "Start percent",
+          "description": "10 to 99."
+        },
+        "days": {
+          "name": "Days",
+          "description": "1 to 90."
+        }
+      }
+    },
+    "stop_acclimation": {
+      "name": "Stop acclimation",
+      "description": "Return to the full schedule now.",
+      "fields": {
+        "light_id": {
+          "name": "Lights",
+          "description": "Light IDs. Leave empty for all lights except spares.",
+          "example": "[\"12345678\"]"
+        }
+      }
+    },
+    "restore_backup": {
+      "name": "Restore backup",
+      "description": "Put back a stored backup.",
+      "fields": {
+        "light_id": {
+          "name": "Lights",
+          "description": "Light IDs. Leave empty for all lights except spares.",
+          "example": "[\"12345678\"]"
+        },
+        "index": {
+          "name": "Backup",
+          "description": "0 is the original."
+        },
+        "time": {
+          "name": "Time",
+          "description": "Time of the backup, as listed on the intensity sensor. Use this, the number or the name."
+        },
+        "name": {
+          "name": "Name",
+          "description": "Name of the backup. With several lights, each one gets its own backup of that name back."
+        }
+      }
+    },
+    "fix_clock": {
+      "name": "Fix clock",
+      "description": "Set the light's clock to Home Assistant's time. May restart the light if its time zone is wrong.",
+      "fields": {
+        "light_id": {
+          "name": "Lights",
+          "description": "Light IDs. Leave empty for all lights except spares.",
+          "example": "[\"12345678\"]"
+        }
+      }
+    },
+    "reapply_schedule": {
+      "name": "Reapply schedule",
+      "description": "Store the remembered schedule again on a light that lost it.",
+      "fields": {
+        "light_id": {
+          "name": "Lights",
+          "description": "Light IDs. Leave empty for all lights except spares.",
+          "example": "[\"12345678\"]"
+        }
+      }
+    },
+    "save_backup": {
+      "name": "Save named backup",
+      "description": "Keep the schedule that is on the light now under a name. Nothing is sent to the light except a request to read it.",
+      "fields": {
+        "light_id": {
+          "name": "Lights",
+          "description": "Light IDs. Leave empty for all lights except spares.",
+          "example": "[\"12345678\"]"
+        },
+        "name": {
+          "name": "Name",
+          "description": "Up to 40 characters."
+        }
+      }
+    },
+    "name_backup": {
+      "name": "Name a backup",
+      "description": "Give an existing backup a name. Named backups are never removed.",
+      "fields": {
+        "light_id": {
+          "name": "Lights",
+          "description": "Light IDs. Leave empty for all lights except spares.",
+          "example": "[\"12345678\"]"
+        },
+        "time": {
+          "name": "Time",
+          "description": "Time of the backup, as listed on the intensity sensor."
+        },
+        "name": {
+          "name": "Name",
+          "description": "Up to 40 characters. Leave empty to take the name away."
+        }
+      }
+    }
+  }
+}

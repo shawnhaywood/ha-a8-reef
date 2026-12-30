@@ -1,0 +1,132 @@
+refresh:
+  fields:
+    light_id:
+      selector:
+        object:
+resume_schedule:
+  fields:
+    light_id:
+      selector:
+        object:
+set_schedule:
+  fields:
+    light_id:
+      selector:
+        object:
+    schedule:
+      required: true
+      selector:
+        object:
+    percent:
+      selector:
+        number: {min: 5, max: 100, unit_of_measurement: '%'}
+set_master:
+  fields:
+    light_id:
+      selector:
+        object:
+    percent:
+      required: true
+      selector:
+        number: {min: 5, max: 100, unit_of_measurement: '%'}
+set_levels:
+  fields:
+    light_id:
+      selector:
+        object:
+    levels:
+      required: true
+      selector:
+        object:
+    minutes:
+      selector:
+        number: {min: 1, max: 1440, unit_of_measurement: min}
+run_preset:
+  fields:
+    light_id:
+      selector:
+        object:
+    preset:
+      required: true
+      selector:
+        select: {options: [preview, moonlight, clouds, thunder, feeding, night_feeding, day, night, off_today]}
+    minutes:
+      selector:
+        number: {min: 1, max: 1440, unit_of_measurement: min}
+set_moon_sync:
+  fields:
+    light_id:
+      selector:
+        object:
+    enabled:
+      required: true
+      selector:
+        boolean:
+    max_percent:
+      default: 3
+      selector:
+        number: {min: 2, max: 5, unit_of_measurement: '%'}
+start_acclimation:
+  fields:
+    light_id:
+      selector:
+        object:
+    start_percent:
+      required: true
+      selector:
+        number: {min: 10, max: 99, unit_of_measurement: '%'}
+    days:
+      required: true
+      selector:
+        number: {min: 1, max: 90}
+stop_acclimation:
+  fields:
+    light_id:
+      selector:
+        object:
+restore_backup:
+  fields:
+    light_id:
+      selector:
+        object:
+    index:
+      selector:
+        number: {min: 0, max: 99}
+    time:
+      selector:
+        text:
+    name:
+      selector:
+        text:
+save_backup:
+  fields:
+    light_id:
+      selector:
+        object:
+    name:
+      required: true
+      selector:
+        text:
+name_backup:
+  fields:
+    light_id:
+      selector:
+        object:
+    time:
+      required: true
+      selector:
+        text:
+    name:
+      required: true
+      selector:
+        text:
+fix_clock:
+  fields:
+    light_id:
+      selector:
+        object:
+reapply_schedule:
+  fields:
+    light_id:
+      selector:
+        object:
