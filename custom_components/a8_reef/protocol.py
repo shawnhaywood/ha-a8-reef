@@ -217,13 +217,17 @@ def night_hours(schedule: Schedule) -> list[int]:
     ]
 
 
-def with_moon(schedule: Schedule, most: int, light: float) -> Schedule:
-    """Raise the night blue with the moon, never below the schedule's own level."""
+def with_moon(schedule: Schedule, most: int, light: float, least: int = 0) -> Schedule:
+    """Move the night blue with the moon from least to most.
+
+    It never goes below the schedule's own level, which is also the default for least.
+    """
     result = [list(row) for row in schedule]
     for c in (CHANNELS.index("b"), CHANNELS.index("b2")):
         for h in night_hours(schedule):
             if own := schedule[c][h]:
-                result[c][h] = own + int(max(0, most - own) * light + 0.5)
+                low = max(own, least)
+                result[c][h] = low + int(max(0, most - low) * light + 0.5)
     return result
 
 

@@ -98,6 +98,8 @@ class ReefLight:
         self.acclimation: dict | None = None
         # Night blue at full moon, or None while moon sync is off.
         self.moon: int | None = None
+        # Night blue at new moon, or None for the schedule's own level.
+        self.moon_min: int | None = None
         # What was written without the moon. The remembered schedule and the backups
         # only ever get this one, so turning the moon off brings back the original.
         self.plain: protocol.Schedule | None = None
@@ -138,6 +140,7 @@ class ReefLight:
             self.master = data.get("master", 100)
             self.acclimation = data.get("acclimation")
             self.moon = data.get("moon")
+            self.moon_min = data.get("moon_min")
             self.plain = data.get("plain")
             self.backups = data.get("backups", [])
             self._live_pending = data.get("live_pending", False)
@@ -209,6 +212,7 @@ class ReefLight:
             "master": self.master,
             "acclimation": self.acclimation,
             "moon": self.moon,
+            "moon_min": self.moon_min,
             "plain": self.plain,
             "backups": self.backups,
             "live_pending": self._live_pending,
@@ -612,7 +616,9 @@ class ReefLight:
         plain = protocol.scale(self.base, self._percent())
         if not self.moon:
             return plain, plain
-        return plain, protocol.with_moon(plain, self.moon, self.moon_light())
+        return plain, protocol.with_moon(
+            plain, self.moon, self.moon_light(), self.moon_min or 0
+        )
 
     def moon_level(self) -> int | None:
         """Return the night blue for tonight, or None if no hour counts as night."""
@@ -729,15 +735,19 @@ class ReefLight:
         await self._ready()
         await self._change("Acclimation stop", acclimation=None)
 
-    async def async_set_moon(self, most: int | None) -> None:
-        """Let the night blue follow the moon up to this level, or stop."""
+    async def async_set_moon(self, most: int | None, least: int | None = None) -> None:
+        """Let the night blue follow the moon between these levels, or stop."""
+        if most and least and least > most:
+            raise HomeAssistantError(
+                f"The level at new moon ({least}%) can't be above the level at full moon ({most}%)"
+            )
         await self._ready()
         self._next_step = None
-        before = self.moon
+        before = (self.moon, self.moon_min)
         try:
-            await self._change("Moon sync", moon=most)
+            await self._change("Moon sync", moon=most, moon_min=least)
         except HomeAssistantError:
-            self.moon = before  # so it doesn't come on by itself after an error
+            self.moon, self.moon_min = before  # so it doesn't come on by itself after an error
             self._save()
             raise
 

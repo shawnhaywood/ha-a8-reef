@@ -62,6 +62,9 @@ set_moon_sync:
       required: true
       selector:
         boolean:
+    min_percent:
+      selector:
+        number: {min: 1, max: 5, unit_of_measurement: '%'}
     max_percent:
       default: 3
       selector:
@@ -117,6 +120,16 @@ name_backup:
       selector:
         text:
     name:
+      required: true
+      selector:
+        text:
+get_backup:
+  fields:
+    light_id:
+      required: true
+      selector:
+        text:
+    time:
       required: true
       selector:
         text:

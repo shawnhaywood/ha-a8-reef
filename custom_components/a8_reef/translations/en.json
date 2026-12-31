@@ -83,9 +83,13 @@
           "name": "On",
           "description": "Off brings back the night level of your own schedule."
         },
+        "min_percent": {
+          "name": "At new moon",
+          "description": "The night blue at new moon. Leave empty for the level of your own schedule. It never goes below that level."
+        },
         "max_percent": {
           "name": "At full moon",
-          "description": "The night blue at full moon. At new moon it is your own level."
+          "description": "The night blue at full moon."
         }
       }
     },
@@ -285,6 +289,20 @@
         "name": {
           "name": "Name",
           "description": "Up to 40 characters. Leave empty to take the name away."
+        }
+      }
+    },
+    "get_backup": {
+      "name": "Read a backup",
+      "description": "Return the schedule of a backup. Nothing is sent to the light.",
+      "fields": {
+        "light_id": {
+          "name": "Light",
+          "description": "The ID of one light."
+        },
+        "time": {
+          "name": "Time",
+          "description": "Time of the backup, as listed on the intensity sensor."
         }
       }
     }

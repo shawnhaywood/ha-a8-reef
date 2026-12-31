@@ -10,10 +10,14 @@ Control A8 Pro II Max reef lights from Home Assistant over your own network. The
 
 - Shows live levels, temperature, clock and online state for each light.
 - Edits the 24-hour schedule for all 8 channels. The schedule is stored on the light, so it keeps running without Home Assistant.
+- Raises or lowers one color in proportion with a single slider, and compares the schedule with any backup.
+- Can show your edits on the lights while you work, before you save.
 - Runs temporary effects: clouds, thunder, feeding, night feeding, moonlight and more.
-- Offers acclimation, moon sync, group control and named backups.
+- Offers acclimation, moon sync with a low and a high level, group control and named backups.
 - Can correct the light's clock and put back a schedule the light has lost. Both are off until you turn them on.
 - Comes with its own dashboard cards.
+
+![The schedule editor with example data](docs/schedule-editor.png)
 
 ## Supported lights
 
@@ -48,7 +52,7 @@ Manual levels and effects are off until you allow them under **Configure** on th
 | Manual levels and effects | Yes |
 | Moon sync | Saving yes, the automatic steps through the month not yet |
 | Automatic repair of the clock or a lost schedule | Simulated lights only |
-| Showing edits live on the lights | Simulated lights only |
+| Showing edits live on the lights | Yes |
 | Change to or from daylight saving time | No |
 
 ## Good to know
@@ -62,6 +66,10 @@ Manual levels and effects are off until you allow them under **Configure** on th
 ## Remove
 
 Turn off moon sync, stop acclimation and restore the backup **First read** on each light. Then remove the lights under **Devices & services** and uninstall the files.
+
+## Changes
+
+See [CHANGELOG.md](CHANGELOG.md).
 
 ## Credits
 

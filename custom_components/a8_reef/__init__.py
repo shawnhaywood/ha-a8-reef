@@ -13,7 +13,12 @@ from homeassistant.components.frontend import add_extra_js_url
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
-from homeassistant.core import HomeAssistant, ServiceCall
+from homeassistant.core import (
+    HomeAssistant,
+    ServiceCall,
+    ServiceResponse,
+    SupportsResponse,
+)
 from homeassistant.exceptions import (
     ConfigEntryNotReady,
     HomeAssistantError,
@@ -156,9 +161,16 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
             vol.Optional("max_percent", default=MOON_DEFAULT): vol.All(
                 vol.Coerce(int), vol.Range(min=MOON_MIN, max=MOON_MAX)
             ),
+            vol.Optional("min_percent"): vol.All(
+                vol.Coerce(int), vol.Range(min=1, max=MOON_MAX)
+            ),
         },
         lambda light, data: light.async_set_moon(
-            data["max_percent"] if data["enabled"] else None
+            *(
+                (data["max_percent"], data.get("min_percent"))
+                if data["enabled"]
+                else (None, None)
+            )
         ),
     )
     register("stop_acclimation", {}, lambda light, _: light.async_stop_acclimation())
@@ -187,6 +199,23 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         },
         lambda light, data: light.async_name_backup(data["time"], data["name"]),
         changes=False,
+    )
+
+    async def get_backup(call: ServiceCall) -> ServiceResponse:
+        """Return the schedule of one backup. Nothing is sent to the light."""
+        for entry in hass.config_entries.async_loaded_entries(DOMAIN):
+            if entry.runtime_data.light_id == call.data["light_id"]:
+                for backup in entry.runtime_data.backups:
+                    if backup["time"] == call.data["time"]:
+                        return {"schedule": backup["schedule"]}
+        raise ServiceValidationError("That backup is no longer there")
+
+    hass.services.async_register(
+        DOMAIN,
+        "get_backup",
+        get_backup,
+        vol.Schema({vol.Required("light_id"): cv.string, vol.Required("time"): cv.string}),
+        supports_response=SupportsResponse.ONLY,
     )
     return True
 

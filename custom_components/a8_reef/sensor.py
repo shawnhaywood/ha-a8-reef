@@ -81,6 +81,7 @@ class IntensitySensor(ReefEntity, SensorEntity):
             ),
             "moon": (
                 {
+                    "min": light.moon_min,
                     "max": light.moon,
                     "level": light.moon_level(),
                     "light": round(light.moon_light(), 4),

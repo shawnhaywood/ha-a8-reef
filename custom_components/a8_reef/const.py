@@ -1,7 +1,7 @@
 """Constants for the A8 reef light integration."""
 
 DOMAIN = "a8_reef"
-VERSION = "0.4.8"
+VERSION = "0.5.2"
 
 CONF_LIGHT_ID = "light_id"
 CONF_NAME = "name"

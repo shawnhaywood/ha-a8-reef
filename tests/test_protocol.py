@@ -62,3 +62,10 @@ def test_moon_changes_only_night_blue():
         if before != after
     }
     assert changed == {(1, 1, 3), (4, 1, 3)}
+
+
+def test_moon_moves_between_the_low_and_the_high_level() -> None:
+    """The night blue follows the moon, and never goes below the schedule."""
+    night = [protocol.with_moon(SCHEDULE, 4, moon, 2)[1][0] for moon in (0, 0.5, 1)]
+    assert night == [2, 3, 4]
+    assert protocol.with_moon(SCHEDULE, 4, 0) == SCHEDULE
