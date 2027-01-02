@@ -56,11 +56,21 @@ const moonlit = (rows, moon) => {
   };
   return rows.map((row, c) => row.map((v, h) => (isBlue(c) && v && isNight(rows, h) ? lit(v) : v)));
 };
+/* Several history lines as one sum, unknown while any of them is. */
+function total(list) {
+  const last = list.map(() => null);
+  const sum = (values) => (values.includes(null) ? null : values.reduce((a, b) => a + b, 0));
+  const raw = list
+    .flatMap((s, i) => s.raw.map(([t, v]) => [t, v, i]))
+    .sort((a, b) => a[0] - b[0])
+    .map(([t, v, i]) => ((last[i] = v), [t, sum(last)]));
+  return { ...list[0], raw, values: list[0].values.map((_, n) => sum(list.map((s) => s.values[n]))) };
+}
 const DRAFTS_KEY = "a8-reef-drafts";
 /* One color per light in the history charts, in the order of the lights. */
 const LINES = ["#3987e5", "#d95926", "#199e70", "#c98500"];
 const RANGES = [[24, "24 hours"], [72, "3 days"], [168, "7 days"]];
-const HISTORY = { peak: "Percent of daily peak", online: "Online", temp: "Light temperature" };
+const HISTORY = { peak: "Percent of daily peak", online: "Online", temp: "Light temperature", watts: "Watts, all lights" };
 const ROWS_KEY = "a8-reef-hidden-rows";
 
 /* Change what is on the page into the new HTML, touching only what differs. Replacing everything at once made the
@@ -230,7 +240,7 @@ svg text{font-family:inherit;fill:var(--mu);font-size:12px}
 .list>div{display:flex;justify-content:space-between;gap:12px;align-items:center;border-top:1px solid var(--ln);padding:10px 0;flex-wrap:wrap}
 @container (max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
 @container (max-width:700px){.peak .over input{order:1;flex-basis:100%}.peak .over .mu{order:2}.app{padding:10px;gap:12px}h1{font-size:24px}
- .kpis{width:100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.kpi{min-width:0;padding:6px 8px;border-left-width:4px}.kpi b{font-size:16px;white-space:nowrap}.kpi span{font-size:11px}
+ .kpis{width:100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.kpi{min-width:0;padding:6px 8px;border-left-width:4px}.kpi b{font-size:16px;white-space:nowrap}.kpi span{font-size:11px}.kpi.watts{grid-column:1/-1;display:flex;justify-content:flex-start;align-items:baseline;gap:8px}
  nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
  nav button{flex-direction:column;gap:3px;padding:6px 2px;font-size:11.5px;line-height:1.15;min-height:54px}
  .tabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:6px}.tabs button{padding:6px 4px;font-size:13px;min-width:0;gap:0 6px;flex-wrap:wrap}
@@ -331,8 +341,11 @@ class A8ReefCard extends HTMLElement {
       this._opened = false;
       setTimeout(() => this._look(), 0);
     }
-    if (same(lights, this.lights)) return;
+    const before = this._meters && JSON.stringify(this._meters);
+    const changed = !same(lights, this.lights);
     this.lights = lights;
+    this._meters = this._readMeters();
+    if (!changed && before === JSON.stringify(this._meters)) return;
     this._render();
   }
   connectedCallback() {
@@ -471,8 +484,10 @@ class A8ReefCard extends HTMLElement {
         this._render(true);
         // The lights take a new schedule while they follow the old one, then go on showing.
         await this._release();
-        const extra = percent ? { percent: this.percent } : {};
-        const ok = await (levels ? this._call("set_schedule", { schedule: this.draft, ...extra }) : this._call("set_master", extra));
+        // Above 100% the levels themselves go up, and that is the new 100%.
+        const raise = this._raise > 100;
+        const extra = percent ? { percent: Math.min(100, this._percent) } : {};
+        const ok = await (levels || raise ? this._call("set_schedule", { schedule: this._lifted(this.draft || this.lead.schedule), ...extra }) : this._call("set_master", extra));
         this.saving = null;
         this._show(); // reads the edit, so before it is let go
         if (ok) {
@@ -586,7 +601,7 @@ class A8ReefCard extends HTMLElement {
   _compareBox() {
     const list = (this.lead.backups || []).map((b, i) => {
       const day = new Date(b.time).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
-      return [b.time, b.name || (i ? `${day}, ${b.reason}` : `Original, ${day}`)];
+      return [b.time, b.name ? `${b.name}, ${day}` : i ? `${day}, ${b.reason}` : `Original, ${day}`];
     });
     if (!list.length) return "";
     const now = this._then ? this.compare.time : "";
@@ -662,18 +677,36 @@ class A8ReefCard extends HTMLElement {
     return moonlit(this._dimmed(rows), this.lead.moon);
   }
   _dimmed(rows) {
-    return this._scale < 100 ? scaled(rows, this._scale) : rows;
+    const full = this._lifted(rows);
+    return this._scale < 100 ? scaled(full, this._scale) : full;
+  }
+  /* How far Overall intensity can go: where the highest level of the day reaches 100%. */
+  get _limit() {
+    const top = Math.max(...(this.draft || this.lead.schedule).flat());
+    return top ? Math.max(100, Math.min(300, Math.floor(10000 / top))) : 100;
+  }
+  /* The slider as it stands, null while nobody moved it. An edit can lower the limit afterwards. */
+  get _percent() {
+    return this.percent === null ? null : Math.min(this.percent, this._limit);
+  }
+  get _raise() {
+    return Math.max(100, this._percent ?? 100);
+  }
+  /* The levels raised above 100%, in proportion. Night hours stay as they are. */
+  _lifted(rows) {
+    const by = this._raise;
+    return by > 100 ? rows.map((row) => row.map((v, h) => (isNight(rows, h) ? v : Math.min(100, Math.round((v * by) / 100))))) : rows;
   }
   /* What is not saved yet: the levels, the overall percent. */
   _dirty() {
     return [
       Boolean(this.draft) && this.chosen.some((l) => !same(this.draft, l.schedule)),
-      this.percent !== null && this.chosen.some((l) => l.master !== this.percent),
+      this.percent !== null && this.chosen.some((l) => l.master !== this._percent),
     ];
   }
   /* The share of the full values that the lights get, with the slider as it stands. */
   get _scale() {
-    return ((this.percent ?? this.lead.master) * (this.lead.acclimation?.today ?? 100)) / 100;
+    return (Math.min(100, this._percent ?? this.lead.master) * (this.lead.acclimation?.today ?? 100)) / 100;
   }
   _hideRows(list) {
     this.hiddenRows = list;
@@ -749,10 +782,11 @@ class A8ReefCard extends HTMLElement {
     this._drawHistory();
     const end = Date.now();
     const start = end - hours * 36e5;
-    const lights = q.light ? this.lights.filter((l) => l.light_id === q.light) : this.chosen;
+    const lights = q.kind === "watts" ? [] : q.light ? this.lights.filter((l) => l.light_id === q.light) : this.chosen;
     const list = lights
       .map((l) => ({ name: l.light_name, color: LINES[this.lights.indexOf(l) % LINES.length], id: this._entityOf(l, q.kind) }))
       .filter((s) => s.id);
+    if (q.kind === "watts") list.push(...this._meters.map((m) => ({ name: "All lights", color: LINES[0], id: m.id, factor: m.factor })));
     try {
       const got = list.length
         ? await this._hass.callWS({
@@ -768,7 +802,7 @@ class A8ReefCard extends HTMLElement {
       if (this.hist !== q || q.hours !== hours) return;
       const count = 240;
       for (const s of list) {
-        const raw = (got[s.id] || []).map((x) => [Math.max(start, (x.lu ?? x.lc) * 1000), q.kind === "online" ? { on: 1, off: 0 }[x.s] ?? null : Number.isFinite(parseFloat(x.s)) ? parseFloat(x.s) : null]);
+        const raw = (got[s.id] || []).map((x) => [Math.max(start, (x.lu ?? x.lc) * 1000), q.kind === "online" ? { on: 1, off: 0 }[x.s] ?? null : Number.isFinite(parseFloat(x.s)) ? parseFloat(x.s) * (s.factor ?? 1) : null]);
         s.raw = raw;
         // The database only has changes, so between two of them the first still holds.
         let i = -1;
@@ -778,6 +812,7 @@ class A8ReefCard extends HTMLElement {
           return i < 0 ? null : raw[i][1];
         });
       }
+      if (q.kind === "watts" && list.length > 1) list.splice(0, list.length, total(list));
       q.data = { start, end, count, list };
     } catch (e) {
       if (this.hist !== q || q.hours !== hours) return;
@@ -788,7 +823,7 @@ class A8ReefCard extends HTMLElement {
   _drawHistory() {
     const q = this.hist;
     if (!q) return;
-    const unit = q.kind === "peak" ? "%" : (this._hass.config?.unit_system?.temperature ?? "°C");
+    const unit = q.kind === "peak" ? "%" : q.kind === "watts" ? "W" : (this._hass.config?.unit_system?.temperature ?? "°C");
     const name = q.light ? `, ${this.lights.find((l) => l.light_id === q.light)?.light_name}` : "";
     const list = q.data?.list.filter((s) => s.raw.length) || [];
     let body;
@@ -829,7 +864,7 @@ class A8ReefCard extends HTMLElement {
     const W = this._sheetWidth;
     const H = 250;
     const all = list.flatMap((s) => s.raw.map((r) => r[1])).filter((v) => v !== null);
-    const low = q.kind === "peak" ? 0 : Math.floor((Math.min(...all) - 4) / 10) * 10;
+    const low = q.kind === "peak" || q.kind === "watts" ? 0 : Math.floor((Math.min(...all) - 4) / 10) * 10;
     const high = q.kind === "peak" ? 100 : Math.ceil((Math.max(...all) + 4) / 10) * 10;
     const gap = q.kind === "peak" ? 25 : Math.max(10, Math.ceil((high - low) / 50) * 10);
     const Y = (v) => 212 - ((v - low) / (high - low)) * 200;
@@ -1060,6 +1095,24 @@ class A8ReefCard extends HTMLElement {
     const name = MODE_NAMES[l.mode] || l.mode;
     return ["ok", l.mode === "schedule" ? "On schedule" : `${name}${l.until ? ` until ${time(new Date(l.until))}` : ""}`];
   }
+  /* The outlets that measure the lights, each once, with the watts now (null while unknown). */
+  _readMeters() {
+    return [...new Set(this.lights.map((l) => l.power_sensor).filter(Boolean))].map((id) => {
+      const s = this._hass.states[id];
+      const factor = { kW: 1000, mW: 0.001 }[s?.attributes.unit_of_measurement] ?? 1;
+      const watts = parseFloat(s?.state) * factor;
+      return { id, factor, watts: Number.isFinite(watts) ? watts : null };
+    });
+  }
+  /* One total for all lights, whichever are chosen: lights that share an outlet can't be told apart. */
+  _watts(past) {
+    const all = this._meters;
+    if (!all?.length) return "";
+    const known = all.every((m) => m.watts !== null);
+    const without = this.group.filter((l) => !l.power_sensor).length;
+    const label = !known ? "No outlet reading" : without ? `${this.group.length - without} of ${this.group.length} lights` : "All lights now";
+    return `<button class="kpi watts" data-key="watts" data-k="${known ? "ok" : "warn"}" ${past} title="Show history"><b>${known ? `${Math.round(all.reduce((s, m) => s + m.watts, 0))} W` : "—"}</b><span>${label}</span></button>`;
+  }
   get average() {
     return dailyPeak(this.chosen);
   }
@@ -1072,7 +1125,7 @@ class A8ReefCard extends HTMLElement {
     const kpi = (k, value, label, act, title) => `<button class="kpi" data-k="${k}" ${act} title="${title}"><b>${value}</b><span>${label}</span></button>`;
     const past = (kind) => `data-do="history" data-arg="${kind}"`;
     return `<div class="banner" role="status"><span class="dot" data-k="${kind}"></span><div>${esc(text)}<small>${esc(this.names)}</small></div></div>
-      <div class="kpis">${kpi(this.average === null ? "warn" : "ok", this.average === null ? "—" : `${this.average}%`, "Of daily peak", past("peak"), "Show history")}
+      <div class="kpis">${this._watts(past("watts"))}${kpi(this.average === null ? "warn" : "ok", this.average === null ? "—" : `${this.average}%`, "Of daily peak", past("peak"), "Show history")}
       ${kpi(up === this.chosen.length ? "ok" : "warn", `${up} of ${this.chosen.length}`, "Online", past("online"), "Show history")}
       ${kpi(max === null ? "warn" : this._tempKind(max), max === null ? "—" : this._temp(max), this.chosen.length > 1 ? "Warmest" : "Light temp", past("temp"), "Show history")}
       ${kpi(clock ? "warn" : "ok", time(new Date()), clock ? "Light clock off" : "Clocks right", `data-do="page" data-arg="device"`, "Show the status page")}</div>`;
@@ -1198,7 +1251,7 @@ class A8ReefCard extends HTMLElement {
     const { W, left, step } = this._geo;
     const X = (h) => left + h * step;
     const Y = (v) => 300 - v * 2.85;
-    const dimmed = this._scale < 100;
+    const dimmed = this._scale < 100 || this._raise > 100;
     const real = this._real(s);
     const line = (c, from = real) => from[c].map((v, h) => `${h ? "L" : "M"}${X(h).toFixed(1)} ${Y(v).toFixed(1)}`).join("");
     const now = new Date();
@@ -1255,7 +1308,7 @@ class A8ReefCard extends HTMLElement {
         ? `<span role="status"><b class="saved"><ha-icon icon="mdi:check-circle"></ha-icon> ${esc(this.saved)}</b><br><span class="mu sm">The lights read back the new schedule. The one before it is in the backups.</span></span>`
         : `<span class="mu">No unsaved changes.</span>`;
     const off = this.busy ? "disabled" : "";
-    return `<span>Not saved yet${percent ? `: ${this.percent}% intensity` : ""}</span><span class="row"><button class="on" data-do="save" ${off}>Save to ${this.chosen.length > 1 ? `${this.chosen.length} lights` : "light"}</button><button class="quiet" data-do="discard" ${off}>Discard</button></span>`;
+    return `<span>Not saved yet${percent ? `: ${this._percent}% intensity` : ""}</span><span class="row"><button class="on" data-do="save" ${off}>Save to ${this.chosen.length > 1 ? `${this.chosen.length} lights` : "light"}</button><button class="quiet" data-do="discard" ${off}>Discard</button></span>`;
   }
   _editNotes() {
     const l = this.lead;
@@ -1279,15 +1332,19 @@ class A8ReefCard extends HTMLElement {
   }
   _programs() {
     const l = this.lead;
-    const percent = this.percent ?? l.master;
+    const percent = this._percent ?? l.master;
+    const limit = this._limit;
+    const rows = this.draft || l.schedule;
+    const top = CH[rows.findIndex((row) => Math.max(...row) === Math.max(...rows.flat()))][1];
+    const reach = limit > 100 ? ` Above 100% every color goes up in proportion, until ${top} reaches 100%. Night blue stays, and after you save that is the new 100%.` : ` ${top} is at 100%, so the whole schedule can only go down.`;
     const differs = this.percent === null && this.chosen.some((c) => c.master !== l.master);
     return `<div>${this._editNotes()}</div><section class="card">
-      <div class="over"><span>Overall intensity</span><b data-out="percent">${percent}%</b><input type="range" min="5" max="100" value="${percent}" data-set="percent" aria-label="Overall intensity" ${this.busy ? "disabled" : ""}>
-        <span class="mu sm" style="flex-basis:100%">${differs ? `The lights differ. This shows ${esc(l.light_name)}.` : "Dims the whole schedule evenly. The graph shows the result, and nothing changes until you save."}${l.acclimation ? ` Acclimation takes it down to ${l.acclimation.today}% of that today.` : ""}</span></div>
+      <div class="over"><span>Overall intensity</span><b data-out="percent">${percent}%</b><input type="range" min="5" max="${limit}" value="${percent}" data-set="percent" aria-label="Overall intensity" ${this.busy ? "disabled" : ""}>
+        <span class="mu sm" style="flex-basis:100%">${differs ? `The lights differ. This shows ${esc(l.light_name)}.` : `Changes the whole schedule evenly. The graph shows the result, and nothing changes until you save.${reach}`}${l.acclimation ? ` Acclimation takes it down to ${l.acclimation.today}% of that today.` : ""}</span></div>
       <div class="cmp">${this._compareBox()}</div>
       <div class="draw">${this._draw()}</div>
       <div class="peak">${this._peakBox()}</div>
-      <p class="mu sm">Or drag single points of the selected channel in the graph.${this._scale < 100 ? " Dotted line: your full values. Solid lines: what the lights will do." : ""}</p>
+      <p class="mu sm">Or drag single points of the selected channel in the graph.${this._scale < 100 || this._raise > 100 ? " Dotted line: your values now. Solid lines: what the lights will do." : ""}</p>
       <div class="row between savebar">${this._savebar()}</div>
       <div class="row" style="margin-top:14px"><button data-do="showing" class="${this.liveEdit ? "on" : ""}" aria-pressed="${Boolean(this.liveEdit)}" ${this.canLive ? "" : "disabled"}><ha-icon icon="mdi:eye-outline"></ha-icon> ${this.liveEdit ? "Showing on the lights" : "Show on the lights while I edit"}</button>
         <span class="mu sm" style="flex:1 1 220px">${this.liveEdit ? "The lights show the hour you touch. It stays on when you save or discard. Press again or leave this page to go back to the schedule. After 10 minutes without a change they go back by themselves." : "Off: the lights stay on their schedule while you edit."}</span></div>${this._copyFrom()}</section>`;

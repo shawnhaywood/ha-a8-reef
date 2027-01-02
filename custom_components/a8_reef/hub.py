@@ -43,6 +43,7 @@ from .const import (
     OPT_KEEP,
     OPT_LIVE,
     OPT_LIVE_END,
+    OPT_POWER,
     OPT_SPARE,
     POLL_SECONDS,
     PRESETS,
@@ -80,6 +81,7 @@ class ReefLight:
         self.host: str | None = entry.data.get(CONF_HOST)
         self.live_enabled: bool = entry.options.get(OPT_LIVE, False)
         self.spare: bool = entry.options.get(OPT_SPARE, False)
+        self.power_sensor: str | None = entry.options.get(OPT_POWER)
         self.live_end: str = entry.options.get(OPT_LIVE_END, LIVE_END_WAIT)
 
         # Correct the clock, and put the schedule back after a reset, unasked.

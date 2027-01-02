@@ -1,7 +1,7 @@
 """Constants for the A8 reef light integration."""
 
 DOMAIN = "a8_reef"
-VERSION = "0.5.2"
+VERSION = "0.5.7"
 
 CONF_LIGHT_ID = "light_id"
 CONF_NAME = "name"
@@ -15,6 +15,7 @@ OPT_LIVE_END = "live_end"
 OPT_KEEP = "keep_correct"
 # A spare is left out when all lights are controlled together.
 OPT_SPARE = "spare"
+OPT_POWER = "power_sensor"  # measures the outlet that the light is plugged into
 LIVE_END_WAIT = "wait"
 LIVE_END_RESAVE = "resave"
 LIVE_END_RESTART = "restart"

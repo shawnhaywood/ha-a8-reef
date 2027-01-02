@@ -14,7 +14,13 @@ from homeassistant.config_entries import (
     OptionsFlow,
 )
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.helpers.selector import SelectSelector, SelectSelectorConfig
+from homeassistant.helpers.selector import (
+    EntityFilterSelectorConfig,
+    EntitySelector,
+    EntitySelectorConfig,
+    SelectSelector,
+    SelectSelectorConfig,
+)
 
 from . import protocol
 from .const import (
@@ -27,6 +33,7 @@ from .const import (
     OPT_KEEP,
     OPT_LIVE,
     OPT_LIVE_END,
+    OPT_POWER,
     OPT_SPARE,
 )
 from .local import LightUnreachable, async_send
@@ -153,6 +160,16 @@ class ReefOptionsFlow(OptionsFlow):
                     ): SelectSelector(
                         SelectSelectorConfig(
                             options=LIVE_END_CHOICES, translation_key=OPT_LIVE_END
+                        )
+                    ),
+                    vol.Optional(
+                        OPT_POWER,
+                        description={"suggested_value": options.get(OPT_POWER)},
+                    ): EntitySelector(
+                        EntitySelectorConfig(
+                            filter=EntityFilterSelectorConfig(
+                                domain="sensor", device_class="power"
+                            )
                         )
                     ),
                 }

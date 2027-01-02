@@ -10,7 +10,8 @@ Control A8 Pro II Max reef lights from Home Assistant over your own network. The
 
 - Shows live levels, temperature, clock and online state for each light.
 - Edits the 24-hour schedule for all 8 channels. The schedule is stored on the light, so it keeps running without Home Assistant.
-- Raises or lowers one color in proportion with a single slider, and compares the schedule with any backup.
+- Raises or lowers one color, or all of them, in proportion with a single slider, and compares the schedule with any backup.
+- Optional: shows the watts of all lights together, if their outlets measure power.
 - Can show your edits on the lights while you work, before you save.
 - Runs temporary effects: clouds, thunder, feeding, night feeding, moonlight and more.
 - Offers acclimation, moon sync with a low and a high level, group control and named backups.
@@ -44,6 +45,8 @@ type: custom:a8-reef-card
 
 Manual levels and effects are off until you allow them under **Configure** on the light. Try one light before adding the rest.
 
+**Optional watts card:** if your outlets measure power and Home Assistant has a sensor for it, open **Configure** on each light and pick the power sensor of its outlet. If several lights share an outlet, pick the same sensor for each of them. It is counted once. Without a power sensor the card stays hidden, and everything else works the same.
+
 ## What has been tested
 
 | Function | On a real light |
@@ -53,6 +56,8 @@ Manual levels and effects are off until you allow them under **Configure** on th
 | Moon sync | Saving yes, the automatic steps through the month not yet |
 | Automatic repair of the clock or a lost schedule | Simulated lights only |
 | Showing edits live on the lights | Yes |
+| Watts of all lights | Yes |
+| Raising the whole schedule above 100% | Simulated lights only |
 | Change to or from daylight saving time | No |
 
 ## Good to know

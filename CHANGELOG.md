@@ -2,6 +2,14 @@
 
 Restart Home Assistant after each update, then reload the browser with Ctrl+Shift+R.
 
+## 0.5.7
+
+- New optional watts card at the top of the page: one total for all lights, for outlets that measure power. Pick the outlet's power sensor under **Configure** on each light. Without one, the card stays hidden. Press the card for the history.
+- Light programs: **Overall intensity** goes above 100%, until the highest color reaches 100%. Every color goes up in proportion and the night blue stays. After saving, the new levels are the new 100%.
+- **Compare with** shows the date and time after each backup's name.
+
+Versions 0.5.3 to 0.5.6 were not published.
+
 ## 0.5.2
 
 - Saving a schedule takes one click and then says "Saved". If a light doesn't answer, your changes stay and you can save again.

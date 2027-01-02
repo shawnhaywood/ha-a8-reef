@@ -68,6 +68,7 @@ class IntensitySensor(ReefEntity, SensorEntity):
             "light_mode": light.config.light_mode if light.config else None,
             "watts_expected": watts[0] if watts else None,
             "watts_most": watts[1] if watts else None,
+            "power_sensor": light.power_sensor,
             "until": light.until.isoformat() if light.until else None,
             "master": light.master,
             "live_enabled": light.live_enabled,

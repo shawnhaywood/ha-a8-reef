@@ -37,7 +37,11 @@
           "spare": "This is a spare. Leave it out when I control all lights together",
           "keep_correct": "Correct the clock, and put the schedule back if the light resets",
           "live_enabled": "Allow manual levels and effects",
-          "live_end": "How to return to the schedule"
+          "live_end": "How to return to the schedule",
+          "power_sensor": "Power sensor of the outlet (optional)"
+        },
+        "data_description": {
+          "power_sensor": "Shows the watts at the top of the lights page. If several lights share an outlet, pick the same sensor for each of them. It is counted once."
         }
       }
     }
